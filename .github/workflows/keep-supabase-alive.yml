@@ -2,9 +2,9 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Friday 16:17 China Standard Time (UTC+8); scheduled runs can be delayed.
+    # Friday 09:00 China Standard Time (UTC+8); scheduled runs can be delayed.
     # GitHub may disable public-repository schedules after 60 days of inactivity.
-    - cron: '17 8 * * 5'
+    - cron: '0 1 * * 5'
   workflow_dispatch:
 
 permissions:
