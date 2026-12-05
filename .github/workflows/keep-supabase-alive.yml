@@ -1,0 +1,39 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Friday 16:17 China Standard Time (UTC+8); scheduled runs can be delayed.
+    # GitHub may disable public-repository schedules after 60 days of inactivity.
+    - cron: '17 8 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs'
+
+          // Reuse the public browser configuration; never use a service-role key.
+          const html = readFileSync('index.html', 'utf8')
+          const url = html.match(/^const SUPABASE_URL = '([^']+)'/m)?.[1]
+          const key = html.match(/^const SUPABASE_KEY = '([^']+)'/m)?.[1]
+          if (!url || !key) throw new Error('Public Supabase configuration not found')
+
+          const response = await fetch(`${url}/rest/v1/students?select=id&limit=1`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}` },
+            signal: AbortSignal.timeout(30000),
+          })
+          if (!response.ok) throw new Error(`Supabase ping failed: HTTP ${response.status}`)
+          const data = await response.json()
+          if (!Array.isArray(data)) throw new Error('Unexpected Supabase response')
+          console.log(`Supabase read query succeeded: HTTP ${response.status}`)
+          NODE
